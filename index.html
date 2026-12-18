@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mening AI Repetitorim</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 20px auto; padding: 0 12px; }
+    #chat { border: 1px solid #ddd; border-radius: 10px; padding: 12px; height: 65vh; overflow-y: auto; }
+    .msg { margin: 8px 0; padding: 8px 12px; border-radius: 8px; line-height: 1.4; white-space: pre-wrap; }
+    .user { background: #e6f0ff; text-align: right; }
+    .bot { background: #f3f4f6; }
+    form { display: flex; gap: 8px; margin-top: 10px; }
+    input { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #ccc; }
+    button { padding: 10px 16px; border-radius: 8px; border: 0; background: #111827; color: #fff; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h2>Mening AI Repetitorim</h2>
+  <div id="chat"></div>
+  <form id="form">
+    <input id="input" placeholder="Savol yoki misol yozing..." required />
+    <button type="submit">Yuborish</button>
+  </form>
+
+  <script>
+    // 1. Bu yerga faqat BITTA "sk-or-v1-..." bilan boshlanadigan kalitni qo'ying
+    const OPENROUTER_KEY = "AQ.Ab8RN6JvXw8GoELJ7zKFG5r5GBnIofIn7LG-uCh4uSlJjXt_SA"; 
+    
+    // 2. OpenRouter'dagi bepul va tezkor model
+    const MODEL = "google/gemini-2.0-flash-exp:free"; 
+
+    const chat = document.getElementById("chat");
+    const form = document.getElementById("form");
+    const input = document.getElementById("input");
+
+    function addMsg(text, cls) {
+      const div = document.createElement("div");
+      div.className = "msg " + cls;
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+      return div;
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      addMsg(text, "user");
+      const loading = addMsg("O‘ylayapman...", "bot");
+
+      try {
+        const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + OPENROUTER_KEY,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: MODEL,
+            messages: [
+              { role: "system", content: "Sen yoshlar uchun qisqa, aniq va tushunarli repetitorsan. O'zbek tilida javob ber." },
+              { role: "user", content: text }
+            ]
+          })
+        });
+        
+        const data = await res.json();
+        
+        if (data.error) {
+          loading.textContent = "API Xatosi: " + data.error.message;
+        } else {
+          loading.textContent = data.choices?.[0]?.message?.content || "Javob kelmadi.";
+        }
+      } catch (err) {
+        loading.textContent = "Tarmoq xatoligi: " + err.message;
+      }
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+    }
+  </script>
+</body>
+</html>
